@@ -66,7 +66,7 @@ jobs:
       - name: Add to Front Desk
         if: ${{ vars.CF_BROKER_URL != '' && steps.app-token.outputs.token != '' }}
         continue-on-error: true
-        uses: actions/add-to-project@244f685bbc3b7adfa8466e08b698b5577571133e # v1.0.2
+        uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
         with:
           project-url: https://github.com/orgs/bounded-systems/projects/2
           github-token: ${{ steps.app-token.outputs.token }}
