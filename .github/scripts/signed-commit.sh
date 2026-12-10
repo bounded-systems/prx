@@ -51,31 +51,41 @@ else
 fi
 
 # Build fileChanges. Contents must be base64; `tr -d` because base64 wraps.
-additions='[]'
-deletions='[]'
+#
+# File bytes never travel through argv. Passing a file's base64 (or the JSON
+# that holds it) as a jq argument dies with "Argument list too long" (exit 126)
+# once one file is large: a single argument is capped at 128 KiB on Linux.
+# That is how version.yml failed on every push to main. Everything goes
+# through files under $tmp, read with --rawfile / --slurpfile.
+tmp="$(mktemp -d)"
+trap 'rm -rf "${tmp}"' EXIT
+echo '[]' > "${tmp}/additions.json"
+echo '[]' > "${tmp}/deletions.json"
 while IFS= read -r -d '' path; do
-  encoded="$(base64 < "${path}" | tr -d '\n')"
-  additions="$(jq -c --arg p "${path}" --arg c "${encoded}" \
-    '. + [{path: $p, contents: $c}]' <<<"${additions}")"
+  base64 < "${path}" | tr -d '\n' > "${tmp}/contents.b64"
+  jq -c --arg p "${path}" --rawfile c "${tmp}/contents.b64" \
+    '. + [{path: $p, contents: $c}]' "${tmp}/additions.json" > "${tmp}/next.json"
+  mv "${tmp}/next.json" "${tmp}/additions.json"
 done < <(git diff --cached --name-only -z --diff-filter=ACMR)
 
 while IFS= read -r -d '' path; do
-  deletions="$(jq -c --arg p "${path}" '. + [{path: $p}]' <<<"${deletions}")"
+  jq -c --arg p "${path}" '. + [{path: $p}]' "${tmp}/deletions.json" > "${tmp}/next.json"
+  mv "${tmp}/next.json" "${tmp}/deletions.json"
 done < <(git diff --cached --name-only -z --diff-filter=D)
 
-variables="$(jq -nc \
+jq -nc \
   --arg repo "${repo}" \
   --arg branch "${branch}" \
   --arg headline "${message}" \
   --arg oid "${base_sha}" \
-  --argjson additions "${additions}" \
-  --argjson deletions "${deletions}" \
+  --slurpfile additions "${tmp}/additions.json" \
+  --slurpfile deletions "${tmp}/deletions.json" \
   '{input: {
       branch: {repositoryNameWithOwner: $repo, branchName: $branch},
       message: {headline: $headline},
       expectedHeadOid: $oid,
-      fileChanges: {additions: $additions, deletions: $deletions}
-    }}')"
+      fileChanges: {additions: $additions[0], deletions: $deletions[0]}
+    }}' > "${tmp}/variables.json"
 
 read -r -d '' query <<'GRAPHQL' || true
 mutation ($input: CreateCommitOnBranchInput!) {
@@ -85,7 +95,7 @@ mutation ($input: CreateCommitOnBranchInput!) {
 }
 GRAPHQL
 
-oid="$(jq -nc --arg q "${query}" --argjson v "${variables}" '{query: $q, variables: $v}' \
+oid="$(jq -nc --arg q "${query}" --slurpfile v "${tmp}/variables.json" '{query: $q, variables: $v[0]}' \
   | gh api graphql --input - --jq '.data.createCommitOnBranch.commit.oid')"
 
 [ -n "${oid}" ] || { echo "::error::createCommitOnBranch returned no commit oid"; exit 1; }
