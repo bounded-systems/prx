@@ -57,4 +57,4 @@ jobs:
       contents: read
       id-token: write
     # SHA-pinned, per org policy — never a branch. The broker door pins this SHA too.
-    uses: bounded-systems/.github/.github/workflows/_auto-merge.yml@a0330aea1a9fc899ff1002bf52d20ef8d9b2edad
+    uses: bounded-systems/.github/.github/workflows/_auto-merge.yml@3c4d9e7b478049b5df48705134e7b82eaad0229b
