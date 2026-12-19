@@ -69,7 +69,7 @@ concurrency:
 jobs:
   sweep:
     # SHA-pinned, per org policy — never a branch.
-    uses: bounded-systems/.github/.github/workflows/_claim-sweep.yml@14c1a9b3ade8bb6416f46c890eda21823647da09
+    uses: bounded-systems/.github/.github/workflows/_claim-sweep.yml@c3520a3e158fabfe383ed34fea9be0c39ad6f5ba
     permissions:
       contents: read
       issues: write
