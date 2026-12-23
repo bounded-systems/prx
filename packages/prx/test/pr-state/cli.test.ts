@@ -2754,11 +2754,69 @@ describe("pr_state cli", () => {
       expect(userPrompt).toContain("Continue drafting the implementation plan for GH-5431");
       expect(userPrompt).toContain("prior step 1");
       expect(userPrompt).toContain("prior step 2");
+      // GH-1092: the pinned issue body is handed in on resume too.
+      expect(userPrompt).toContain("Seeded source for the plan-session plumbing tests.");
     } finally {
       process.chdir(previousCwd);
       delete process.env.PRX_SESSION_OPEN;
     }
   });
+
+  // GH-230 / GH-1092: with no `<unit>:source@pinned`, a headless planner must be
+  // refused before launch, on a fresh run and on a resumed one.
+  for (const flags of [[], ["--resume-from-draft"]]) {
+    test(`plan session ${["GH-5431", ...flags].join(" ")} is refused when no source is pinned`, async () => {
+      const errors: string[] = [];
+      let executorCalls = 0;
+      const cwd = mkdtempSync(join(tmpdir(), "pr-state-plan-session-no-source-"));
+      const previousCwd = process.cwd();
+      const seededCasRoot = process.env.PRX_CAS_ROOT;
+      delete process.env.PRX_SESSION_OPEN;
+      // An empty CAS: nothing is pinned for the unit.
+      process.env.PRX_CAS_ROOT = mkdtempSync(join(tmpdir(), "cli-test-no-source-"));
+      process.chdir(cwd);
+      try {
+        const exitCode = await runCliDirect(
+          ["plan", "session", "GH-5431", ...flags],
+          { log: () => {}, error: (line) => errors.push(line) },
+          {
+            ...noOpWorktreeLockDeps,
+            ...issueBackedWorkDeps("GH-5431"),
+            resolveWorkUnitCwd: () => cwd,
+            findSavedClaudeSession: () => false,
+            runPlanLoad: async (input) => ({
+              sha: "deadbeef",
+              content: Buffer.from("## Scope (partial draft)\n- prior step 1\n", "utf8"),
+              slot: input.slot,
+              fellBackToDraft: false,
+              validated_ok: true,
+              diagnostics: [],
+            }),
+            execRuntime: () => {
+              executorCalls += 1;
+              return { status: 0, stdout: "## Scope\n- x\n", stderr: "" };
+            },
+            runPlanSave: async (input) => ({
+              sha: "cafebabe",
+              ref: `${input.unit}:plan@${input.slot}`,
+              body_sha: "cafebabe",
+              envelope_sha: "cafebabe",
+              validated_ok: true,
+              diagnostics: [],
+            }),
+          },
+        );
+        expect(exitCode).not.toBe(0);
+        expect(executorCalls).toBe(0);
+        expect(errors.join("\n")).toContain("no `GH-5431:source@pinned`");
+      } finally {
+        process.chdir(previousCwd);
+        if (seededCasRoot === undefined) delete process.env.PRX_CAS_ROOT;
+        else process.env.PRX_CAS_ROOT = seededCasRoot;
+        delete process.env.PRX_SESSION_OPEN;
+      }
+    });
+  }
 
   test("plan session --resume-from-draft against a missing draft slot raises a typed refusal", async () => {
     const errors: string[] = [];

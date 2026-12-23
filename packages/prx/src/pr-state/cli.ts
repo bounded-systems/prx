@@ -14011,7 +14011,7 @@ export function runCli(
             // as INPUT. The planner is sandboxed off bd/prx/gh, so it must never
             // hydrate — the source is always embedded.
             let planSourceBody: string | undefined;
-            if (!parsed.interactive && resumePartialPlan === undefined) {
+            if (!parsed.interactive) {
               try {
                 const src = await consumeArtifact(workUnitSourceEdge, effectiveWorkUnitId);
                 if (!src.missing && src.value) {
@@ -14026,8 +14026,9 @@ export function runCli(
               }
               // GH-261: NO hydrate path. A headless planner with no handed-in source
               // would flail/fabricate (GH-230) — fail closed instead. Intake must pin
-              // the source first. (`--dry-run` still previews the profile; resume and
-              // interactive carry their own context.)
+              // the source first. A resumed run needs it too (GH-1092): the partial
+              // draft is the planner's own output, not the task. (`--dry-run` still
+              // previews the profile; interactive carries its own context.)
               if (!parsed.dryRun && planSourceBody === undefined) {
                 throw new CliError(
                   `prx plan agent: no \`${effectiveWorkUnitId}:source@pinned\` — the planner receives the issue as input and must not hydrate. Pin it first: \`prx intake source ${effectiveWorkUnitId}\` (GH-232).`,
