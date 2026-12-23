@@ -74,12 +74,10 @@ jobs:
         run: |
           set -euo pipefail
           branch="docs-regen/main"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$branch"
-          git add -A
-          git commit -m "docs: regenerate from main"
-          git push -f origin "$branch"
+          # Signed commit through the API, as in version.yml: main requires
+          # signed commits, and a commit made with `git commit` here is unsigned.
+          # The script also creates or force-points the branch.
+          .github/scripts/signed-commit.sh "$branch" "docs: regenerate from main"
           if gh pr view "$branch" --json state --jq '.state' 2>/dev/null | grep -q OPEN; then
             echo "::notice::docs-regen PR already open — branch updated"
           else
