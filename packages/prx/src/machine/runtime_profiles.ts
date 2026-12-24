@@ -839,6 +839,8 @@ export function buildWorkUnitClaudePlanPrintRuntimeProfile(input: {
   const userPrompt =
     input.resumePartialPlan !== undefined
       ? [
+          sourceSegment,
+          "",
           `Continue drafting the implementation plan for ${input.workUnitId} from this partial draft:`,
           "",
           input.resumePartialPlan,
