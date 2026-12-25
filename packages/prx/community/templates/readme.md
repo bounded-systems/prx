@@ -72,19 +72,18 @@ Any home-manager config can install prx via the exported module:
 programs.prx = {
   enable = true;
   # optional consumer wiring the released binary does not bake:
-  aiHomeRoot = "${config.home.homeDirectory}/.config/ai-home"; # PRX_AI_HOME_ROOT
+  operatorConfigRoot = "${config.home.homeDirectory}/.config/prx-overlays"; # PRX_OPERATOR_CONFIG_ROOT
   claudePath = "${config.home.homeDirectory}/.local/bin/claude"; # BAKED_CLAUDE_CODE_PATH
-  installWt  = true;   # also install the `wt` worktree wrapper
 };
 ```
 
-This installs `prx` (and optionally `wt`) into
+This installs `prx` into
 `~/.local/bin`. The per-release sha256s live in `release-hashes.json`, updated
 automatically by the `release-binary` workflow on each tag.
 
 ## Publishing
 
-Public `@{{project.org}}/*` leaves (e.g. `cas`) are published to npm via
+Public `@{{project.org}}/*` leaves (e.g. `prx-config`) are published to JSR via
 changesets + `.github/workflows/release.yml` (SLSA provenance). See
 `docs/companion-repos.md`.
 
