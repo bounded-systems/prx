@@ -81,6 +81,12 @@ This installs `prx` into
 `~/.local/bin`. The per-release sha256s live in `release-hashes.json`, updated
 automatically by the `release-binary` workflow on each tag.
 
+### First command
+
+```bash
+prx --help
+```
+
 ## Publishing
 
 Public `@{{project.org}}/*` leaves (e.g. `prx-config`) are published to JSR via
