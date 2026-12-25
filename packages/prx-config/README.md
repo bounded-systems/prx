@@ -10,7 +10,8 @@ layers stay in sync against one schema.
 ## Install
 
 ```sh
-npm install @bounded-systems/prx-config zod
+npx jsr add @bounded-systems/prx-config
+npm install zod
 ```
 
 `zod` is a peer dependency (`^3.25 || ^4`).
