@@ -6,10 +6,11 @@ name: pages
 # harden-runner / checkout / setup-bun are SHA-pinned (shared with release.yml).
 # The actions/*-pages actions are version-pinned for now — pin to SHAs once a
 # resolver is available (TODO), to match the repo's SHA-pinning convention.
+#
+# Manual only: GitHub Pages is off for this repo, so a run on every push to main
+# could only fail at "Configure Pages". Restore the push trigger if Pages is turned on.
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
