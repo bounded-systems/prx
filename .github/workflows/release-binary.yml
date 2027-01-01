@@ -19,23 +19,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
-            target: aarch64-darwin
+          - target: aarch64-darwin
             bunTarget: bun-darwin-arm64
-          # `macos-13` was retired; bare `macos-*` labels now default to
-          # Apple Silicon, so Intel needs the explicit `-intel` suffix.
-          - os: macos-15-intel
-            target: x86_64-darwin
+          - target: x86_64-darwin
             bunTarget: bun-darwin-x64
-          - os: ubuntu-latest
-            target: x86_64-linux
+          - target: x86_64-linux
             bunTarget: bun-linux-x64
-          # Cross-compiled on the x86 runner via `bun --target` (no arm64 runner
-          # needed) — the binary the aarch64-linux box + prx-zj8 fleet need.
-          - os: ubuntu-latest
-            target: aarch64-linux
+          # The binary the aarch64-linux box + prx-zj8 fleet need.
+          - target: aarch64-linux
             bunTarget: bun-linux-arm64
-    runs-on: ${{ matrix.os }}
+    # Hosted Macs are not used: every target but x86_64-linux is cross-compiled
+    # here via `bun --target`, so the macOS binaries are never started in CI.
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     # Build only uploads an artifact (the release is published once, later, by
     # the `release` job); id-token + attestations mint a signed build-provenance
